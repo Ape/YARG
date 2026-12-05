@@ -7,6 +7,7 @@ using YARG.Helpers.Extensions;
 using YARG.Menu.Data;
 using YARG.Menu.ListMenu;
 using YARG.Playlists;
+using YARG.Scores;
 
 namespace YARG.Menu.MusicLibrary
 {
@@ -28,6 +29,16 @@ namespace YARG.Menu.MusicLibrary
             public Instrument Instrument;
             public Guid       EnginePresetId;
             public bool       IsFc;
+
+            public ScoreInfo(PlayerScoreRecord record)
+            {
+                Percent = record.GetPercent();
+                Score = record.Score;
+                Difficulty = record.Difficulty;
+                Instrument = record.GetDisplayInstrument();
+                EnginePresetId = record.EnginePresetId;
+                IsFc = record.IsFc;
+            }
         }
 
         public virtual bool UseAsMadeFamousBy => false;
