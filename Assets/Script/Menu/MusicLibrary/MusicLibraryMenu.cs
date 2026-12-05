@@ -35,6 +35,7 @@ namespace YARG.Menu.MusicLibrary
         public readonly Difficulty Difficulty;
         public readonly Guid EnginePresetId;
         public readonly int HumanPlayerCount;
+        public readonly string ActivePlayerInstruments;
         public readonly HighScoreHistoryMode HighScoreHistoryMode;
 
         private ScoreContext(
@@ -43,6 +44,7 @@ namespace YARG.Menu.MusicLibrary
             Difficulty difficulty,
             Guid enginePresetId,
             int humanPlayerCount,
+            string activePlayerInstruments,
             HighScoreHistoryMode highScoreHistoryMode)
         {
             ProfileId = profileId;
@@ -50,6 +52,7 @@ namespace YARG.Menu.MusicLibrary
             Difficulty = difficulty;
             EnginePresetId = enginePresetId;
             HumanPlayerCount = humanPlayerCount;
+            ActivePlayerInstruments = activePlayerInstruments;
             HighScoreHistoryMode = highScoreHistoryMode;
         }
 
@@ -65,6 +68,9 @@ namespace YARG.Menu.MusicLibrary
                 profile?.CurrentDifficulty ?? Difficulty.Expert,
                 profile?.EnginePreset ?? Guid.Empty,
                 PlayerContainer.Players.Count(player => !player.Profile.IsBot),
+                string.Join(";", PlayerContainer.Players
+                    .Where(player => !player.Profile.IsBot)
+                    .Select(player => $"{player.Profile.Id}:{player.Profile.GameMode}:{player.Profile.CurrentInstrument}")),
                 SettingsManager.Settings.HighScoreHistory.Value);
         }
 
@@ -75,6 +81,7 @@ namespace YARG.Menu.MusicLibrary
                 Difficulty == other.Difficulty &&
                 EnginePresetId == other.EnginePresetId &&
                 HumanPlayerCount == other.HumanPlayerCount &&
+                ActivePlayerInstruments == other.ActivePlayerInstruments &&
                 HighScoreHistoryMode == other.HighScoreHistoryMode;
         }
     }
