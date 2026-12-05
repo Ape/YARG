@@ -734,7 +734,8 @@ namespace YARG.Gameplay
                     IsHighScore = player.IsActive && (player.LastHighScore == null || player.Score > player.LastHighScore.Value),
                     Player = player.Player,
                     Stats = player.BaseStats,
-                    IsReplay = player.Player.IsReplay
+                    IsReplay = player.Player.IsReplay,
+                    Percent = GetScorePercent(player),
                 }).ToArray(),
                 BandScore = BandScore,
                 BandStars = (int) BandStars,
@@ -796,7 +797,7 @@ namespace YARG.Gameplay
                     IsFc = player.IsFc,
                     IsReplay = player.Player.IsReplay,
 
-                    Percent = player.BaseStats.Percent
+                    Percent = GetScorePercent(player)
                 });
 
                 realPlayerEngineContainers.Add(player.EngineContainer);
@@ -872,6 +873,25 @@ namespace YARG.Gameplay
                 PlayedWithReplay = GlobalVariables.State.PlayingWithReplay,
                 HasBots = HasBots,
             }, playerEntries);
+        }
+
+        private static float GetScorePercent(BasePlayer player)
+        {
+            return GetScorePercent(player.BaseStats, player.BaseParameters,
+                player.BaseEngine.MaxScoreWithoutStarPower);
+        }
+
+        internal static float GetScorePercent(BaseStats stats, BaseEngineParameters engineParameters,
+            int maxScoreWithoutStarPower)
+        {
+            if (!engineParameters.NoteScoreScalesWithAccuracy || engineParameters.StarPowerEnabled)
+            {
+                return stats.Percent;
+            }
+
+            return maxScoreWithoutStarPower <= 0
+                ? 1f
+                : Mathf.Clamp01(stats.TotalScore / (float) maxScoreWithoutStarPower);
         }
 
         public void ForceQuitSong()
