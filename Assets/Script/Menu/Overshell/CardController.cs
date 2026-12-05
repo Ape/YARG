@@ -13,6 +13,7 @@ using YARG.Menu.DifficultySelect;
 using YARG.Menu.MusicLibrary;
 using YARG.Menu.ProfileList;
 using YARG.Player;
+using YARG.Scores;
 using YARG.Settings.Customization;
 
 namespace YARG.Menu.Overshell
@@ -657,7 +658,8 @@ namespace YARG.Menu.Overshell
 
         private void BuildDifficultyPicker()
         {
-            var current = Model.Player.Profile.CurrentDifficulty;
+            var profile = Model.Player.Profile;
+            var current = profile.CurrentDifficulty;
             foreach (var difficulty in EnumExtensions<Difficulty>.Values)
             {
                 if (!Model.Difficulties.Contains(difficulty))
@@ -668,6 +670,26 @@ namespace YARG.Menu.Overshell
                 var row = View.AddButton(
                     body: difficulty.ToLocalizedName(),
                     picked: () => ConfirmDifficulty(difficulty));
+                View.ReserveHighScoreBadgeSpace(row);
+
+                if (_session.CurrentSong != null)
+                {
+                    var highScore = ScoreContainer.GetPreferredHighScoreForDifficulty(
+                        _session.CurrentSong.Hash, profile.Id, profile.CurrentInstrument, difficulty,
+                        ScoreContainer.GetPreferredEnginePresetId(profile));
+                    if (highScore != null)
+                    {
+                        View.AddHighScoreBadge(row, new ViewType.ScoreInfo
+                        {
+                            Score = highScore.Score,
+                            Difficulty = highScore.Difficulty,
+                            Percent = highScore.GetPercent(),
+                            Instrument = highScore.Instrument,
+                            EnginePresetId = highScore.EnginePresetId,
+                            IsFc = highScore.IsFc
+                        });
+                    }
+                }
 
                 if (difficulty == current)
                 {

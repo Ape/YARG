@@ -10,7 +10,9 @@ using YARG.Core.IO;
 using YARG.Gameplay.HUD;
 using YARG.Helpers.Extensions;
 using YARG.Menu.DifficultySelect;
+using YARG.Menu.MusicLibrary;
 using YARG.Menu.Navigation;
+using YARG.Settings;
 
 namespace YARG.Menu.Overshell
 {
@@ -38,6 +40,8 @@ namespace YARG.Menu.Overshell
         public bool WrapIfLong;
         public float BaseHeight;
         public VerticalLayoutGroup AvatarLayout;
+        public InstrumentDifficultyView HighScoreBadge;
+        public float HighScoreBadgeWidth;
 
         public bool IsStepper => Stepped != null;
     }
@@ -120,6 +124,8 @@ namespace YARG.Menu.Overshell
         private DifficultyItem _stepperPrefab;
         [SerializeField]
         private ModifierItem _modifierPrefab;
+        [SerializeField]
+        private InstrumentDifficultyView _highScoreBadgePrefab;
 
         [Header("Profile Avatars")]
         [SerializeField]
@@ -180,6 +186,8 @@ namespace YARG.Menu.Overshell
                 {
                     FitAvatar(row);
                 }
+
+                FitHighScoreBadge(row);
             }
 
             FitHeader();
@@ -275,6 +283,50 @@ namespace YARG.Menu.Overshell
             row.WrapIfLong = wrapIfLong;
             row.FocusKey = focusKey;
             return row;
+        }
+
+        public void ReserveHighScoreBadgeSpace(CardRow row)
+        {
+            row.HighScoreBadgeWidth = SettingsManager.Settings.ShowPercentDecimals.Value ? 150f : 130f;
+            FitHighScoreBadge(row);
+        }
+
+        public void AddHighScoreBadge(CardRow row, ViewType.ScoreInfo scoreInfo)
+        {
+            var badge = Instantiate(_highScoreBadgePrefab, row.Item.transform);
+            badge.SetInfo(scoreInfo);
+            badge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            // Badge graphics should not intercept clicks on the difficulty button.
+            foreach (var graphic in badge.GetComponentsInChildren<Graphic>())
+            {
+                graphic.raycastTarget = false;
+            }
+
+            var rect = (RectTransform) badge.transform;
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.anchoredPosition = new Vector2(-8f, 0f);
+            row.HighScoreBadge = badge;
+
+            FitHighScoreBadge(row);
+        }
+
+        private static void FitHighScoreBadge(CardRow row)
+        {
+            if (row.HighScoreBadgeWidth <= 0f)
+            {
+                return;
+            }
+
+            var width = ((RectTransform) row.Item.transform).rect.width;
+            float badgeWidth = Mathf.Min(row.HighScoreBadgeWidth, Mathf.Max(0f, width - 16f) * 0.45f);
+            row.Item.SetBodyRightMargin(badgeWidth + 16f);
+            if (row.HighScoreBadge != null)
+            {
+                float scale = badgeWidth / row.HighScoreBadgeWidth;
+                row.HighScoreBadge.transform.localScale = new Vector3(scale, scale, 1f);
+            }
         }
 
         public CardRow AddProfileButton(YargProfile profile, Action picked)
@@ -387,6 +439,10 @@ namespace YARG.Menu.Overshell
             _rowLayout.padding.right = contentHeight > maxHeight ? Mathf.CeilToInt(scrollbarWidth) : 0;
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(_card);
+            foreach (var row in _rows)
+            {
+                FitHighScoreBadge(row);
+            }
             ScrollToSelection();
             UpdateScrollFade();
         }
