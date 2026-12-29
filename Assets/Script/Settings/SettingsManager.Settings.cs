@@ -741,6 +741,16 @@ namespace YARG.Settings
             public ToggleSetting EnableTrackEffects { get; } = new(true);
             public ToggleSetting EnableHighwayAnimation { get; } = new(true);
             public SliderSetting KickBounceMultiplier { get; } = new(1f, 0f, 2f);
+            public ToggleSetting HideHiHatSustains { get; } = new(false);
+            public ToggleSetting OneFretHiHatSustains { get; } = new(false);
+            public ToggleSetting ConnectSequentialOpenHats { get; } = new(true);
+            public ToggleSetting RoundedHiHatRings { get; } = new(false);
+            public ToggleSetting StandingHiHatRings { get; } = new(false);
+            public DropdownSetting<int> HiHatWaveSubdivision { get; } = new(16, localizable: false) { 2, 4, 8, 16, 32 };
+            public SliderSetting EliteHiHatWaitingOpacity { get; } = new(28, 0, 100);
+            public SliderSetting EliteHiHatHeldOpacity { get; } = new(33, 0, 100);
+            public SliderSetting EliteHiHatWaitingGlow { get; } = new(35, 0, 200);
+            public SliderSetting EliteHiHatHeldGlow { get; } = new(70, 0, 200);
             public SliderSetting HighwayTiltMultiplier { get; } = new(0.5f, 0f, 0.85f);
 
             public ToggleSetting ShowHitWindow { get; } = new(false, ShowHitWindowCallback);

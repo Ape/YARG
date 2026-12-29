@@ -8,6 +8,7 @@ using YARG.Core.Chart;
 using YARG.Core.Engine;
 using YARG.Core.Engine.Drums;
 using YARG.Core.Engine.Drums.Engines;
+using YARG.Core.Game;
 using YARG.Core.Input;
 using YARG.Core.Logging;
 using YARG.Core.Parsing;
@@ -233,10 +234,15 @@ namespace YARG.Gameplay.Player
             return SongStem.Drums1;
         }
 
+        internal bool HasHiHatArticulations { get; private set; }
+
         protected override InstrumentDifficulty<DrumNote> GetNotes(SongChart chart)
         {
-            var track = chart.GetDrumsTrack(Player.Profile.CurrentInstrument).Clone();
-            var instrumentDifficulty = track.GetDifficulty(Player.Profile.CurrentDifficulty);
+            var profile = Player.Profile;
+            var instrumentDifficulty = chart.CreateDrumPlayback(profile.CurrentInstrument, profile.CurrentDifficulty, profile.GameMode);
+            // Use the entire difficulty so practice sections keep the same artwork.
+            HasHiHatArticulations = instrumentDifficulty.Notes.Any(chord =>
+                chord.OpenHiHat.HasValue || chord.ChildNotes.Any(child => child.OpenHiHat.HasValue));
             return instrumentDifficulty;
         }
 
@@ -267,7 +273,8 @@ namespace YARG.Gameplay.Player
                 EngineContainer = null;
             }
 
-            var engine = new YargDrumsEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot, Player.Profile.GameMode is GameMode.EliteDrums);
+            var engine = new YargDrumsEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot,
+                Player.Profile.GameMode is GameMode.EliteDrums, Player.Profile.IsModifierActive(Modifier.IgnoreHiHatState));
             EngineContainer = GameManager.EngineManager.Register(
                 engine: engine,
                 instrumentDifficulty: NoteTrack,
@@ -402,6 +409,7 @@ namespace YARG.Gameplay.Player
 
             BRELanes = new LaneElement[LaneCount];
 
+            ConfigureHiHatRing();
             base.FinishInitialization();
             LaneElement.DefineLaneScale(Player.Profile.CurrentInstrument, _fiveLaneMode ? 5 : 4);
         }
@@ -409,13 +417,22 @@ namespace YARG.Gameplay.Player
         protected override void ResetDifficulty(double time)
         {
             Engine.ReplaceChart(NoteTrack);
+            _hatRing?.Clear();
             _fretArray.ResetAll();
             base.ResetDifficulty(time);
+        }
+
+        public override void SetPracticeSection(uint start, uint end)
+        {
+            _stompRangeStart = start;
+            _stompRangeEnd = end;
+            base.SetPracticeSection(start, end);
         }
 
         public override void ResetPracticeSection()
         {
             base.ResetPracticeSection();
+            _hatRing?.Clear();
             _fretArray.ResetAll();
         }
 
@@ -571,6 +588,7 @@ namespace YARG.Gameplay.Player
         protected override void ResetVisuals()
         {
             base.ResetVisuals();
+            _hatRing?.Clear();
 
             _fretArray.ResetAll();
         }
@@ -757,9 +775,46 @@ namespace YARG.Gameplay.Player
             LaneElement.DefineLaneScale(Player.Profile.CurrentInstrument, LaneCount);
         }
 
+        private HiHatRing _hatRing;
+        private List<DrumNote> _hatNotes;
+        private bool _hatSustained;
+        private uint _stompRangeStart;
+        private uint _stompRangeEnd = uint.MaxValue;
+
+        private void ConfigureHiHatRing()
+        {
+            _hatNotes = Notes;
+            var settings = SettingsManager.Settings;
+            if (Player.Profile.GameMode != GameMode.EliteDrums || Player.Profile.CurrentInstrument != Instrument.ProDrums ||
+                Notes == null || LaneCount == 0) return;
+
+            IReadOnlyList<EliteDrumNote> eliteNotes = Chart.EliteDrums.TryGetDifficulty(NoteTrack.Difficulty, out var elite)
+                ? elite.Notes : Array.Empty<EliteDrumNote>();
+
+            if (_hatRing == null)
+            {
+                var root = new GameObject("Hi-hat sustains");
+                root.transform.SetParent(transform, false);
+                _hatRing = root.AddComponent<HiHatRing>();
+            }
+
+            var info = GetHighwayOrderingInfo((int) FourLaneDrumPad.YellowCymbal);
+            float column = TRACK_WIDTH / LaneCount;
+            int reach = settings.OneFretHiHatSustains.Value ? 0 : 1;
+            float left = Mathf.Max(0, info.Position - reach) * column - TRACK_WIDTH / 2;
+            float right = Mathf.Min(LaneCount, info.Position + reach + 1) * column - TRACK_WIDTH / 2;
+            float head = (info.Position + .5f) * column - TRACK_WIDTH / 2;
+            var colors = Player.ColorProfile.FourLaneDrums;
+            _hatRing.Configure(Engine, Notes, SyncTrack, (left + right) * .5f, right - left, head, column,
+                colors.GetNoteColor(info.ColorIndex).ToUnityColor(),
+                colors.GetNoteStarPowerColor(info.ColorIndex).ToUnityColor(),
+                eliteNotes, _stompRangeStart, _stompRangeEnd, !settings.HideHiHatSustains.Value);
+        }
+
         protected override void OnNoteHit(int index, DrumNote note)
         {
             base.OnNoteHit(index, note);
+            _hatRing?.Strike(note);
             OnNoteHitOrMissed(note);
 
             // Remember that drums treat each note separately
@@ -785,6 +840,7 @@ namespace YARG.Gameplay.Player
         protected override void OnNoteMissed(int index, DrumNote note)
         {
             base.OnNoteMissed(index, note);
+            if (note.OpenHiHat.HasValue) _hatRing?.Miss();
             OnNoteHitOrMissed(note);
 
             // Remember that drums treat each note separately
@@ -1092,6 +1148,16 @@ namespace YARG.Gameplay.Player
         protected override void UpdateVisuals(double visualTime)
         {
             base.UpdateVisuals(visualTime);
+            if (_hatNotes != Notes) ConfigureHiHatRing();
+            if (_hatRing != null)
+            {
+                _hatRing.Render(visualTime, NoteSpeed, ZeroFadePosition + NOTE_SPAWN_OFFSET);
+                if (_hatSustained != _hatRing.IsRinging)
+                {
+                    _hatSustained = _hatRing.IsRinging;
+                    _fretArray.SetSustained((int) FourLaneDrumPad.YellowCymbal, _hatSustained);
+                }
+            }
 
             if (Engine.IsCodaActive)
             {

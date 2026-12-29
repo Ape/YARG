@@ -2,6 +2,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using YARG.Core;
 using YARG.Core.Chart;
 using YARG.Gameplay.Player;
 using YARG.Helpers.Extensions;
@@ -12,6 +13,54 @@ namespace YARG.Gameplay.Visuals
 {
     public sealed class FourLaneDrumsNoteElement : DrumsNoteElement
     {
+        // The hi-hat models were authored for five equal lanes.
+        private const float HatWidthScale = 5f / 4f;
+
+        private GameObject _openHat, _closedHat, _activeHat;
+        private MaterialPropertyBlock _hatTint;
+        private readonly System.Collections.Generic.List<(Renderer Mesh, int Slot)> _tintedSlots = new();
+
+        private void ShowHat(bool open)
+        {
+            ref var model = ref (open ? ref _openHat : ref _closedHat);
+            if (model == null)
+            {
+                model = Instantiate(Resources.Load<GameObject>(open ? "OpenHiHat" : "ClosedHiHat"), transform, false);
+                var scale = model.transform.localScale;
+                model.transform.localScale = new Vector3(scale.x * HatWidthScale, scale.y, scale.z);
+
+                foreach (var child in model.GetComponentsInChildren<Transform>())
+                    child.gameObject.layer = gameObject.layer;
+            }
+            _hatTint ??= new MaterialPropertyBlock();
+            _activeHat = model;
+            model.SetActive(true);
+            _tintedSlots.Clear();
+            foreach (var mesh in model.GetComponentsInChildren<Renderer>())
+            {
+                var materials = mesh.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i].name is "EliteCymbalMiddleInvertedLayers" or "EliteOpenHatGlow"
+                        or "EliteOpenHatInterior" or "EliteCymbalGapLight")
+                        _tintedSlots.Add((mesh, i));
+                }
+            }
+        }
+
+        protected override void HideNotes()
+        {
+            if (_activeHat != null) _activeHat.SetActive(false);
+            _activeHat = null;
+            base.HideNotes();
+        }
+
+        public override void OnStarPowerUpdated()
+        {
+            if (_activeHat != null) UpdateColor();
+            else base.OnStarPowerUpdated();
+        }
+
         protected override void InitializeElement()
         {
             base.InitializeElement();
@@ -56,6 +105,17 @@ namespace YARG.Gameplay.Visuals
                 var groupIndex = NoteRef.Pad == 0 ? (int)NoteType.Kick : (int)NoteType.Wildcard;
                 transform.localPosition = Vector3.zero;
                 NoteGroup = noteGroups[groupIndex];
+            }
+
+            var profile = Player.Player.Profile;
+            bool renderDefaultHat = !Player.HasHiHatArticulations && profile.GameMode == GameMode.EliteDrums &&
+                profile.CurrentInstrument == Instrument.ProDrums &&
+                NoteRef.Pad == (int) FourLaneDrumPad.YellowCymbal;
+            if (NoteRef.OpenHiHat.HasValue || renderDefaultHat)
+            {
+                ShowHat(NoteRef.OpenHiHat == true);
+                UpdateColor();
+                return;
             }
 
             // Show and set material properties
@@ -129,6 +189,16 @@ namespace YARG.Gameplay.Visuals
             // Set the note color if not hidden
             if (!NoteRef.WasHit)
             {
+                if (_activeHat != null)
+                {
+                    var tint = color.ToUnityColor();
+                    _hatTint.SetColor("_Color", tint);
+                    _hatTint.SetColor("_BaseColor", tint);
+                    _hatTint.SetColor("_EmissionColor", tint * (NoteRef.WasMissed ? 0f : 0.65f));
+                    foreach (var (mesh, slot) in _tintedSlots)
+                        mesh.SetPropertyBlock(_hatTint, slot);
+                    return;
+                }
                 NoteGroup.SetColorWithEmission(color.ToUnityColor(), colorNoStarPower.ToUnityColor());
 
                 // Set the metal color

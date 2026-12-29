@@ -85,6 +85,7 @@
             "TapsToHopos": "Taps to HOPOs",
             "UnpitchedOnly": "Unpitched Only",
             "NoDynamics": "No Dynamics",
+            "IgnoreHiHatState": "Ignore Hi-Hat State",
             "NoVocalPercussion": "No Percussion",
             "RangeCompress": "No Range Shifts",
             "OpensToGreens": "Opens To Greens"
@@ -2330,6 +2331,46 @@
                 "Name": "Keys Volume",
                 "PauseName": "Keys",
                 "Description": "Adjusts the song's keys track volume. Only does something if the song is multi-track."
+            },
+            "HideHiHatSustains": {
+                "Name": "Hide Hi-Hat Sustains",
+                "Description": "Hide ringing tails and the sustained fret effect."
+            },
+            "OneFretHiHatSustains": {
+                "Name": "One-Lane Hi-Hat Sustains",
+                "Description": "Keep the glow inside the hi-hat lane."
+            },
+            "ConnectSequentialOpenHats": {
+                "Name": "Connect Open Hi-Hats",
+                "Description": "Carry the glow across consecutive open hits."
+            },
+            "RoundedHiHatRings": {
+                "Name": "Rounded Hi-Hat Rings",
+                "Description": "Round the leading edge and start at full width."
+            },
+            "StandingHiHatRings": {
+                "Name": "Standing Hi-Hat Waves",
+                "Description": "Pulse in place instead of travelling along the tail."
+            },
+            "HiHatWaveSubdivision": {
+                "Name": "Hi-Hat Wave Subdivision",
+                "Description": "Choose the note division for the wave spacing."
+            },
+            "EliteHiHatWaitingOpacity": {
+                "Name": "Hi-Hat Opacity Before Hit",
+                "Description": "Opacity of approaching hi-hat sustains."
+            },
+            "EliteHiHatHeldOpacity": {
+                "Name": "Hi-Hat Opacity After Hit",
+                "Description": "Opacity of ringing hi-hat sustains."
+            },
+            "EliteHiHatWaitingGlow": {
+                "Name": "Hi-Hat Glow Before Hit",
+                "Description": "Brightness of approaching hi-hat sustains."
+            },
+            "EliteHiHatHeldGlow": {
+                "Name": "Hi-Hat Glow After Hit",
+                "Description": "Brightness of ringing hi-hat sustains."
             },
             "KickBounceMultiplier": {
                 "Name": "Drum Kick Bounce Multiplier",
