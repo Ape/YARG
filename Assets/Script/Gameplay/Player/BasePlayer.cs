@@ -287,7 +287,15 @@ namespace YARG.Gameplay.Player
             double time = inputTime + InputCalibration;
 
             QueueReplayInputs(time);
+            // Capture only hits from this update, before a practice loop or restart clears stats.
+            var samples = BaseStats.GetOffsetSamples();
+            int firstNewSample = samples.Count;
             BaseEngine.Update(time);
+            if (samples.Count > firstNewSample && !IsBot && !Player.IsReplay)
+            {
+                var profile = Player.Profile;
+                SessionTiming.For(profile.Id).Record(samples, firstNewSample, profile.InputCalibrationSeconds);
+            }
         }
 
         internal void QueueReplayInputs(double time)
