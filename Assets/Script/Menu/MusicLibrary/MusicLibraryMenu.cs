@@ -420,16 +420,9 @@ namespace YARG.Menu.MusicLibrary
 
             bool isSelectingPlaylist = MenuState == MenuState.PlaylistSelect;
             _sidebar.UpdatePlayButtonLabel(ShowPlaylist.Count > 0);
-            string jumpKey = SettingsManager.Settings.NavigationJumpDistance.Value == NavigationJumpDistance.Pages
+            string jumpKey = JumpByPage
                 ? "Menu.MusicLibrary.SkipPage"
                 : "Menu.MusicLibrary.SkipSection";
-            NavigationScheme.Entry leftEntry = MenuState == MenuState.Playlist
-                ? new NavigationScheme.Entry(MenuAction.Left, "Menu.MusicLibrary.MoveInPlaylist", MovePlaylistEntryUp)
-                : new NavigationScheme.Entry(MenuAction.Left, jumpKey, GoToPreviousSection);
-
-            NavigationScheme.Entry rightEntry = MenuState == MenuState.Playlist
-                ? new NavigationScheme.Entry(MenuAction.Right, "Menu.MusicLibrary.MoveInPlaylist", MovePlaylistEntryDown)
-                : new NavigationScheme.Entry(MenuAction.Right, jumpKey, GoToNextSection);
 
             // Give yellow the same behaviour as green: press to add to set, hold to start the set
             NavigationScheme.Entry yellowEntry;
@@ -502,8 +495,8 @@ namespace YARG.Menu.MusicLibrary
                             SelectedIndex++;
                         }
                     }),
-                leftEntry,
-                rightEntry,
+                new NavigationScheme.Entry(MenuAction.Left, jumpKey, GoToPreviousSection),
+                new NavigationScheme.Entry(MenuAction.Right, jumpKey, GoToNextSection),
                 isSelectingPlaylist ?
                     new NavigationScheme.Entry(
                         MenuAction.Green,
@@ -1304,9 +1297,12 @@ namespace YARG.Menu.MusicLibrary
                 _popupMenu.OpenGoToSection();
         }
 
+        private bool JumpByPage => MenuState == MenuState.Playlist ||
+            SettingsManager.Settings.NavigationJumpDistance.Value == NavigationJumpDistance.Pages;
+
         private void GoToNextSection()
         {
-            if (SettingsManager.Settings.NavigationJumpDistance.Value == NavigationJumpDistance.Pages)
+            if (JumpByPage)
             {
                 SelectedIndex = GetPageJumpIndex(1);
                 return;
@@ -1322,7 +1318,7 @@ namespace YARG.Menu.MusicLibrary
 
         private void GoToPreviousSection()
         {
-            if (SettingsManager.Settings.NavigationJumpDistance.Value == NavigationJumpDistance.Pages)
+            if (JumpByPage)
             {
                 SelectedIndex = GetPageJumpIndex(-1);
                 return;
