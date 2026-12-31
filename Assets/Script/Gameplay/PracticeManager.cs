@@ -129,12 +129,12 @@ namespace YARG.Gameplay
 
             switch (ctx.Action)
             {
-                // Song speed
-                case MenuAction.Left:
+                // Only the default keyboard bindings should change speed during practice.
+                case MenuAction.Left when ctx.Player == null:
                     GameManager.AdjustSongSpeedInPlace(-0.05f);
                     _practiceHud.ResetStats();
                     break;
-                case MenuAction.Right:
+                case MenuAction.Right when ctx.Player == null:
                     GameManager.AdjustSongSpeedInPlace(0.05f);
                     _practiceHud.ResetStats();
                     break;
