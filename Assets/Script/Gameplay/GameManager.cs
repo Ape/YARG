@@ -324,7 +324,8 @@ namespace YARG.Gameplay
             if (keyboard != null)
             {
                 // Pause/unpause
-                if (keyboard.escapeKey.wasPressedThisFrame)
+                if (keyboard.escapeKey.wasPressedThisFrame ||
+                    (keyboard.spaceKey.wasPressedThisFrame && !PlayerContainer.HasConnectedKeyboardProfile()))
                 {
                     TogglePause();
                 }
